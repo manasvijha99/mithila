@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MithilaMade</title>
+  <!-- Traditional Indian-style font for the shop name -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Yatra+One&display=swap" rel="stylesheet">
+
+  <!-- =========================================================
+       ✏️  SETTINGS — the part you normally edit
+       ========================================================= -->
+  <script>
+    // 1. Your GitHub details (where the website lives)
+    const SHOP = {
+      githubUser: "manasvijha99",
+      githubRepo: "mithila",
+      folder: ""            // "" = photos sit next to index.html
+    };
+
+    // 2. Messages in the pink bar at the top.
+    //    One message stays; two or more take turns every 4 seconds.
+    //    No offers? Use  [ ]  and the bar disappears.
+    const OFFER_MESSAGES = [
+      "Diwali Sale: up to 20% off selected paintings",
+      "Free delivery on orders above ₹3,000",
+    ];
+
+    // 3. Your WhatsApp number: orders from the cart come here.
+    //    91 (India) + your 10-digit number, no spaces or +
+    const WHATSAPP_NUMBER = "918690577785";
+
+    // 4. Your email and phone, shown at the bottom of the page
+    const CONTACT_EMAIL = "your@email.com";
+    const CONTACT_PHONE = "+91 86905 77785";
+
+    // 5. Customer accounts (Firebase). Paste the details Firebase gives you.
+    //    Until you do, the site and cart work, but sign-in stays off.
+    const FIREBASE_CONFIG = {
+      apiKey: "PASTE-HERE",
+      authDomain: "PASTE-HERE",
+      projectId: "PASTE-HERE",
+      appId: "PASTE-HERE"
+    };
+
+    // 6. Sign in with mobile number (OTP)? Needs Firebase's paid "Blaze" plan.
+    //    true = show it,  false = hide it (Gmail sign-in still works, free).
+    const PHONE_LOGIN = true;
+  </script>
+
+  <!-- =========================================================
+       HOW TO NAME YOUR PHOTOS (then just upload them to GitHub)
+       ---------------------------------------------------------
+       PAINTINGS: name, then prices (dashes and spaces are both fine):
+           sun and moon-2599-3000.jpg
+           sun and moon - 2599 - 3000.jpg
+           sun and moon sale price 2599 actual price 3000.jpg
+         • Sale price lower than actual price: actual price is cut out,
+           and the painting goes into "Offers".
+         • Both prices the same: just one price.
+         • Optional words after the prices:
+             abstract / contemporary / religious / landscape   its style
+             new              shows in "New arrivals"
+           e.g.  sun and moon-2599-3000.jpg
+                 maa durga-3999-4899 religious new.jpg
+
+       WEBSITE PICTURES: use exactly these names (.jpg .jpeg .png .webp all work).
+         fastest selling1.jpg, fastest selling2.jpg, ...
+                                    slideshow at the top ("Fastest selling")
+         local artist.jpg           picture under "Representing local artists on a big scale."
+                                    (more? local artist1.jpg, local artist2.jpg, ...)
+         confused person.jpg        picture above "Take our quiz"
+         artist suggestion.jpg      picture under "Artist favorite"
+                                    (more? artist suggestion1.jpg, artist suggestion2.jpg, ...)
+       Numbers decide the order. Add as many as you like.
+       Capital letters, spaces, - and _ don't matter:
+       "Fastest Selling 1.JPG" and "fastest_selling1.jpg" both work.
+       A missing picture simply doesn't show; nothing breaks.
+       ========================================================= -->
+
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; color: #222; }
+    html { scroll-behavior: smooth; }
+    img { display: block; }
+
+    /* Pink strip at the top */
+    .offer-bar { background: #c8102e; color: white; font-weight: bold;
+                 font-size: 20px; padding: 10px 16px; }
+    .offer-bar a { color: white; text-decoration: none; }
+    .offer-bar span { color: #ffe3e3; font-size: 14px; font-weight: normal; }
+
+    /* Header */
+    .header { display: flex; justify-content: space-between; align-items: center;
+              padding: 16px 50px; }
+    .shop-name { font-size: 44px; margin: 0; }
+    /* Shop name: traditional font in deep sindoor red, with a soft gold shadow */
+    .shop-name { font-family: "Yatra One", Georgia, serif; font-weight: normal;
+                 color: #8b0a1a; letter-spacing: 1px;
+                 text-shadow: 1px 1px 0 #f2c14e; }
+
+    .icons { display: flex; gap: 24px; text-align: center; }
+    .icon { font-size: 30px; display: block; height: 34px; line-height: 34px; }
+    .icon svg { vertical-align: middle; }
+    .icons button:hover svg { stroke: #c8102e; }
+    .icons button { background: none; border: none; cursor: pointer; font: inherit;
+                    font-size: 12px; color: #222; position: relative; }
+    .count { position: absolute; top: -4px; right: -8px; background: #c8102e; color: white;
+             font-size: 11px; font-weight: bold; border-radius: 10px; padding: 1px 6px; }
+    .count:empty { display: none; }
+
+    /* Search + menu */
+    .nav { display: flex; justify-content: space-between; align-items: center;
+           padding: 0 50px 16px; gap: 20px; }
+    .search { position: relative; }
+    .search input { background: #f2a5a5; border: none; padding: 9px 12px; width: 280px;
+                    font-size: 15px; border-radius: 4px; color: #5a0b14; }
+    .search input::placeholder { color: white; }
+    .menu { display: flex; gap: 20px; list-style: none; margin: 0; padding: 0; }
+    .menu > li { position: relative; }
+    .menu a { color: #9b0f1f; font-size: 18px; text-decoration: underline; }
+    .menu a:hover { color: #c8102e; }
+    .dropdown { display: none; position: absolute; top: 100%; left: 0; z-index: 10;
+                background: white; list-style: none; margin: 0; padding: 6px 0;
+                min-width: 170px; border: 1px solid #f2a5a5; border-radius: 6px;
+                box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .menu > li:hover .dropdown { display: block; }
+    .dropdown a { display: block; padding: 8px 14px; font-size: 16px; text-decoration: none; }
+    .dropdown a:hover { background: #fdecea; }
+
+    /* Fastest selling slideshow (big picture at the top) */
+    .hero { margin: 0 50px; height: 440px; position: relative; overflow: hidden; background: #eee; }
+    .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+                opacity: 0; transition: opacity 0.8s; }
+    .hero img.show { opacity: 1; }
+    .hero-title { position: absolute; right: 0; bottom: 0; background: rgba(255,255,255,0.85);
+                  padding: 6px 16px; font-size: 28px; font-weight: bold; font-style: italic;
+                  text-decoration: underline; color: #111; }
+    .arrow { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.8);
+             border: none; font-size: 26px; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; }
+    .arrow.prev { left: 12px; }  .arrow.next { right: 12px; }
+    .dots { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+    .dots button { width: 11px; height: 11px; border-radius: 50%; border: none; padding: 0;
+                   background: rgba(255,255,255,0.6); cursor: pointer; }
+    .dots button.on { background: #c8102e; }
+
+    /* Sections */
+    section { padding: 0 50px; }
+    h2 { font-style: italic; text-decoration: underline; margin: 40px 0 14px; }
+    .right { text-align: right; }
+
+    /* Art is Opinion */
+    .block { background: #fdecea; border-radius: 8px; padding: 24px; margin-bottom: 20px; }
+    .block h3 { font-size: 24px; margin: 0 0 8px; }
+    #art-is-opinion > h2 { font-size: 44px; text-align: center; margin: 48px 0 20px; color: #c8102e; }
+    .artists-text h3 { font-size: 30px; margin: 0 0 8px; }
+    .artists-text p { margin: 0 0 16px; max-width: 760px; line-height: 1.5; }
+    .artist-pics { display: grid; gap: 16px; margin-bottom: 20px;
+                   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .artist-pics img { width: 100%; height: 360px; object-fit: cover; border-radius: 8px; }
+    .quiz-card { text-align: center; }
+    .quiz-card img { max-width: 100%; height: 240px; object-fit: contain; margin: 0 auto 12px; }
+    .link-btn { display: inline-block; background: #c8102e; color: white; text-decoration: none;
+                padding: 12px 22px; border-radius: 6px; font-size: 16px; white-space: nowrap; }
+    .suggestions { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    .suggestions img { width: 100%; height: 240px; object-fit: cover; border-radius: 6px; }
+
+    /* Painting cards */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+    .card { border: 1px solid #eee; border-radius: 8px; overflow: hidden; position: relative; }
+    .card img { width: 100%; height: 220px; object-fit: cover; background: #eee; }
+    .card .info { padding: 10px; }
+    .card .type { color: #888; font-size: 13px; margin: 0; }
+    .card .name { font-size: 17px; margin: 6px 0; }
+    .price { color: #c8102e; font-weight: bold; font-size: 18px; margin: 6px 0 10px; }
+    .old-price { color: #999; text-decoration: line-through; font-weight: normal; font-size: 15px; }
+    .badge { position: absolute; top: 10px; left: 10px; background: #c8102e; color: white;
+             font-size: 13px; font-weight: bold; padding: 4px 8px; border-radius: 4px; }
+    .card button { background: #c8102e; color: white; border: 1px solid #c8102e;
+                   padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+    .card button.in-cart { background: #fff; color: #9b0f1f; }
+    .message { color: #9b0f1f; }
+    .message a { margin-left: 8px; }
+
+    /* Why you should choose us? */
+    .why { display: flex; gap: 20px; padding-bottom: 40px; text-align: center; }
+    .why div { flex: 1; background: #fdecea; padding: 20px; border-radius: 8px; }
+
+    /* Buttons used in several places */
+    .big-btn { width: 100%; padding: 12px; font-size: 16px; border: none; border-radius: 6px;
+               cursor: pointer; background: #c8102e; color: white; margin-top: 8px; }
+    .big-btn.light { background: white; color: #222; border: 1px solid #ccc; }
+    .big-btn.small-w { width: auto; padding: 10px 20px; }
+    .big-btn:disabled { opacity: 0.5; cursor: default; }
+    .close { float: right; background: none; border: none; font-size: 26px; cursor: pointer; }
+
+    /* Dark see-through background behind the cart and account boxes */
+    .shade { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 20; }
+    .shade.open { display: block; }
+
+    /* Cart panel */
+    .cart-panel { position: fixed; top: 0; right: -420px; width: 380px; max-width: 90vw;
+                  height: 100%; background: white; z-index: 30; padding: 20px;
+                  box-sizing: border-box; display: flex; flex-direction: column;
+                  transition: right 0.3s; box-shadow: -4px 0 16px rgba(0,0,0,0.15); }
+    .cart-panel.open { right: 0; }
+    .cart-items { flex: 1; overflow-y: auto; }
+    .cart-item { display: flex; gap: 12px; align-items: center; padding: 10px 0;
+                 border-bottom: 1px solid #f3d2d2; }
+    .cart-item img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; background: #eee; }
+    .cart-item .grow { flex: 1; }
+    .remove { background: none; border: none; color: #999; font-size: 20px; cursor: pointer; }
+    .total { display: flex; justify-content: space-between; font-size: 20px;
+             font-weight: bold; margin: 16px 0; }
+
+    /* Account box */
+    .account-box { display: none; position: fixed; top: 50%; left: 50%;
+                   transform: translate(-50%, -50%); width: 340px; max-width: 90vw;
+                   background: white; z-index: 30; padding: 24px; border-radius: 10px;
+                   box-sizing: border-box; }
+    .account-box.open { display: block; }
+    .account-box input { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box;
+                         border: 1px solid #ccc; border-radius: 6px; margin-top: 8px; }
+    .or { text-align: center; color: #999; margin: 16px 0 4px; }
+    .small { font-size: 13px; color: #888; }
+    .error { color: #c62828; font-size: 14px; }
+
+    footer { background: #c8102e; color: white; text-align: center; padding: 16px; }
+    footer a { color: white; }
+
+    /* Phones: stack things instead of side by side */
+    @media (max-width: 700px) {
+      .header, .nav, section { padding-left: 16px; padding-right: 16px; }
+      .nav, .why { flex-direction: column; align-items: stretch; }
+      .search input { width: 100%; box-sizing: border-box; }
+      .menu { flex-wrap: wrap; }
+      .hero { margin: 0 16px; height: 240px; }
+      .artist-pics img { height: 260px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="offer-bar" id="offer-bar"><a href="#offers" id="offer-text">All offers</a></div>
+
+  <div class="header">
+    <h1 class="shop-name">MithilaMade</h1>   <!-- ✏️ put your shop name here -->
+    <div class="icons">
+      <button onclick="openAccount()">
+        <span class="icon">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#9b0f1f" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10.5"/>
+            <circle cx="12" cy="9.5" r="3.5"/>
+            <path d="M5.5 19c1.4-2.8 3.8-4.2 6.5-4.2s5.1 1.4 6.5 4.2"/>
+          </svg>
+        </span><span id="account-label">Account</span></button>
+      <button onclick="openCart()"><span class="icon">🛒</span>Cart<span class="count" id="cart-count"></span></button>
+    </div>
+  </div>
+
+  <div class="nav">
+    <div class="search">
+      <input type="search" id="search"
+             placeholder="Search: name, price or style (e.g. durga, under 3000, landscape)">
+    </div>
+    <ul class="menu">
+      <li>
+        <a href="#paintings" onclick="showAll()">Price range</a>
+        <ul class="dropdown">
+          <li><a href="#paintings" onclick="filterPrice(3000)">Under ₹3,000</a></li>
+          <li><a href="#paintings" onclick="filterPrice(4000)">Under ₹4,000</a></li>
+          <li><a href="#paintings" onclick="filterPrice(5000)">Under ₹5,000</a></li>
+        </ul>
+      </li>
+      <li><a href="#new-arrivals">New arrivals</a></li>
+      <li><a href="#offers">Offers</a></li>
+      <li>
+        <a href="#paintings" onclick="showAll()">Paintings</a>
+        <ul class="dropdown">
+          <li><a href="#paintings" onclick="filterType('abstract')">Abstract</a></li>
+          <li><a href="#paintings" onclick="filterType('contemporary')">Contemporary</a></li>
+          <li><a href="#paintings" onclick="filterType('religious')">Religious</a></li>
+          <li><a href="#paintings" onclick="filterType('landscape')">Landscape</a></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+
+  <!-- FASTEST SELLING slideshow: pictures "fastest selling1.jpg", "fastest selling2.jpg", ... -->
+  <div class="hero" id="hero">
+    <div id="slides"></div>
+    <button class="arrow prev" onclick="nextSlide(-1)" aria-label="Previous">‹</button>
+    <button class="arrow next" onclick="nextSlide(1)" aria-label="Next">›</button>
+    <div class="dots" id="dots"></div>
+    <div class="hero-title">Fastest selling</div>
+  </div>
+
+  <!-- ART IS OPINION -->
+  <section id="art-is-opinion">
+    <h2>Art is Opinion</h2>
+
+    <!-- ✏️ you can change this text -->
+    <div class="artists-text">
+      <h3>Representing local artists on a big scale.</h3>
+      <p>We work directly with Mithila artists and bring their paintings to homes
+         across India, so more of every sale reaches the artist.</p>
+    </div>
+
+    <!-- Pictures: "local artist.jpg" (more: "local artist1.jpg", "local artist2.jpg", ...) -->
+    <div class="artist-pics" id="artist-pics"></div>
+
+    <!-- Quiz: "confused person.jpg" on top, button opens quiz.html -->
+    <div class="block quiz-card">
+      <img id="confused-pic" alt="Confused about your style?">
+      <h3>Confused about your style?</h3>
+      <p>Take our quiz to find out.</p>
+      <a class="link-btn" href="quiz.html">Take the quiz →</a>
+    </div>
+
+    <!-- Artist favorite: picture "artist suggestion.jpg" (more: "artist suggestion1.jpg", ...) -->
+    <div class="block" id="suggestions-block">
+      <h3>Artist favorite</h3>
+      <div class="suggestions" id="suggestions"></div>
+    </div>
+  </section>
+
+  <section id="new-arrivals">
+    <h2>New arrivals</h2>
+    <div class="grid" id="new-grid"></div>
+  </section>
+
+  <section id="offers">
+    <h2>Offers</h2>
+    <div class="grid" id="offers-grid"></div>
+  </section>
+
+  <section id="paintings">
+    <h2>Paintings</h2>
+    <p class="message" id="filter-note">Loading paintings…</p>
+    <div class="grid" id="all-grid"></div>
+  </section>
+
+  <section id="why-us">
+    <h2>Why you should choose us?</h2>
+    <div class="why">
+      <div>🚚<h3>Safe delivery</h3><p>Packed carefully, shipped across India.</p></div>
+      <div>🤝<h3>Trusted shop</h3><p>Secure payment, easy returns.</p></div>
+      <div>🎨<h3>Made by artists</h3><p>Hand-painted by artists from Mithila, Bihar.</p></div>
+    </div>
+  </section>
+
+  <footer>© 2026 <span id="footer-name">Your Shop Name</span> · Contact: <a id="footer-email"></a> · Phone: <a id="footer-phone"></a></footer>
+
+  <!-- Dark background (click it to close the cart or account box) -->
+  <div class="shade" id="shade" onclick="closeAll()"></div>
+
+  <!-- CART PANEL -->
+  <div class="cart-panel" id="cart-panel">
+    <div><button class="close" onclick="closeAll()">×</button><h2>Your cart</h2></div>
+    <div class="cart-items" id="cart-items"></div>
+    <div class="total"><span>Total</span><span id="cart-total">₹0</span></div>
+    <button class="big-btn" id="order-btn" onclick="orderOnWhatsApp()">Order on WhatsApp</button>
+    <p class="small">You'll confirm payment and delivery with us on WhatsApp.</p>
+  </div>
+
+  <!-- ACCOUNT BOX -->
+  <div class="account-box" id="account-box">
+    <button class="close" onclick="closeAll()">×</button>
+    <div id="signed-out">
+      <h2>Sign in</h2>
+      <p class="small">Sign in to place orders and see your details.</p>
+      <button class="big-btn light" onclick="googleSignIn()">Continue with Gmail (Google)</button>
+      <div id="phone-area">
+        <p class="or">or</p>
+        <label>Mobile number</label>
+        <input type="tel" id="phone" placeholder="10-digit mobile number" maxlength="10">
+        <button class="big-btn" id="otp-btn" onclick="sendOtp()">Send OTP</button>
+        <div id="otp-area" style="display:none">
+          <input type="text" id="otp" placeholder="Enter 6-digit OTP" maxlength="6" inputmode="numeric">
+          <button class="big-btn" onclick="verifyOtp()">Verify &amp; sign in</button>
+        </div>
+      </div>
+      <p class="error" id="account-error"></p>
+      <div id="recaptcha-box"></div>
+    </div>
+    <div id="signed-in" style="display:none">
+      <h2>My account</h2>
+      <p id="user-details"></p>
+      <button class="big-btn light" onclick="signOutUser()">Sign out</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       You don't need to change anything below this line.
+       ========================================================= -->
+  <script>
+    const TYPES = ["abstract", "contemporary", "religious", "landscape"];
+    const PICTURE_TYPES = /\.(jpe?g|png|webp)$/i;
+    const note = document.getElementById("filter-note");
+    let paintings = [];     // filled in from your photo names
+    let siteFiles = [];     // every file in your GitHub folder
+
+    // ---------- Pink offer bar ----------
+    (function () {
+      const bar = document.getElementById("offer-bar");
+      const text = document.getElementById("offer-text");
+      if (OFFER_MESSAGES.length === 0) { bar.style.display = "none"; return; }
+      let i = 0;
+      function show() {
+        text.innerHTML = OFFER_MESSAGES[i] + " <span>· See all offers →</span>";
+        i = (i + 1) % OFFER_MESSAGES.length;
+      }
+      show();
+      if (OFFER_MESSAGES.length > 1) setInterval(show, 4000);
+    })();
+
+    // ---------- Shop name and email in the footer ----------
+    document.getElementById("footer-name").textContent = document.querySelector(".shop-name").textContent;
+    const footerEmail = document.getElementById("footer-email");
+    footerEmail.textContent = CONTACT_EMAIL;
+    footerEmail.href = "mailto:" + CONTACT_EMAIL;
+    const footerPhone = document.getElementById("footer-phone");
+    footerPhone.textContent = CONTACT_PHONE;
+    footerPhone.href = "tel:" + CONTACT_PHONE.replace(/\s/g, "");
+
+    // ---------- Small helpers ----------
+    function rupees(n) { return "₹" + Number(n).toLocaleString("en-IN"); }
+
+    function escapeHTML(t) {
+      return String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function niceName(t) {
+      const small = ["and", "of", "the", "in", "on", "a", "an", "with", "for"];
+      return t.trim().split(/\s+/).map((w, i) =>
+        (i > 0 && small.includes(w.toLowerCase())) ? w.toLowerCase()
+          : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+      ).join(" ");
+    }
+
+    function picturePath(file) {
+      return (SHOP.folder ? SHOP.folder + "/" : "") + encodeURIComponent(file);
+    }
+
+    // Makes names easy to match: "Fastest Selling 1.JPG" -> "fastestselling1"
+    function simple(t) { return t.replace(/\.[a-z0-9]+$/i, "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+
+    // Finds one website picture by name, e.g. findPicture("confused person")
+    function findPicture(name) {
+      return siteFiles.find(f => PICTURE_TYPES.test(f) && simple(f) === simple(name));
+    }
+
+    // numberedPictures("fastest selling") -> ["fastest selling1.jpg", "fastest selling2.png", ...]
+    function numberedPictures(name) {
+      const start = simple(name);
+      return siteFiles
+        .filter(f => PICTURE_TYPES.test(f))
+        .map(f => ({ f, m: simple(f).match(/^([a-z]+)(\d+)$/) }))
+        .filter(x => x.m && x.m[1] === start)
+        .sort((a, b) => Number(a.m[2]) - Number(b.m[2]))
+        .map(x => x.f);
+    }
+
+    function imagesHTML(files, alt) {
+      return files.map((f, i) => '<img loading="lazy" src="' + picturePath(f) + '" alt="' + alt + " " + (i + 1) + '">').join("");
+    }
+
+    // ---------- Fastest selling slideshow ----------
+    let slide = 0, slideTimer;
+    function nextSlide(step) {
+      const imgs = document.querySelectorAll("#slides img");
+      const dots = document.querySelectorAll("#dots button");
+      if (!imgs.length) return;
+      slide = (slide + step + imgs.length) % imgs.length;
+      imgs.forEach((img, i) => img.classList.toggle("show", i === slide));
+      dots.forEach((d, i) => d.classList.toggle("on", i === slide));
+      clearInterval(slideTimer);
+      slideTimer = setInterval(() => nextSlide(1), 4000);   // change every 4 seconds
+    }
+
+    function showSitePictures() {
+      const slides = numberedPictures("fastest selling");
+      if (!slides.length) {
+        document.getElementById("hero").style.display = "none";
+      } else {
+        document.getElementById("slides").innerHTML = slides.map((f, i) =>
+          '<img src="' + picturePath(f) + '" alt="Fastest selling ' + (i + 1) + '"' + (i ? ' loading="lazy"' : "") + ">").join("");
+        document.getElementById("dots").innerHTML = slides.map((f, i) =>
+          '<button onclick="nextSlide(' + i + ' - slide)" aria-label="Picture ' + (i + 1) + '"></button>').join("");
+        const one = slides.length === 1;
+        document.querySelectorAll(".arrow, #dots").forEach(el => el.style.display = one ? "none" : "");
+        nextSlide(0);
+      }
+
+      const oneArtist = findPicture("local artist");
+      const artists = (oneArtist ? [oneArtist] : []).concat(numberedPictures("local artist"));
+      const pics = document.getElementById("artist-pics");
+      pics.innerHTML = imagesHTML(artists, "Local Mithila artist at work");
+      pics.style.display = artists.length ? "" : "none";
+
+      const confused = findPicture("confused person");
+      const confusedPic = document.getElementById("confused-pic");
+      if (confused) confusedPic.src = picturePath(confused);
+      else confusedPic.style.display = "none";
+
+      const single = findPicture("artist suggestion");
+      const suggestions = (single ? [single] : []).concat(numberedPictures("artist suggestion"));
+      document.getElementById("suggestions").innerHTML = imagesHTML(suggestions, "Artist favorite");
+      document.getElementById("suggestions-block").style.display = suggestions.length ? "" : "none";
+    }
+
+    // ---------- Read one painting's file name ----------
+    function readFileName(file) {
+      const base = file.replace(/\.[^.]+$/, "");
+      const num = s => Number(String(s).replace(/,/g, ""));
+      let name, sale, actual, rest;
+
+      const saleMatch = base.match(/sale\s*price\s*([\d,]+)/i);
+      const actualMatch = base.match(/actual\s*price\s*([\d,]+)/i);
+
+      if (saleMatch || actualMatch) {
+        // "sun and moon sale price 2599 actual price 3000"
+        const first = Math.min(...[saleMatch, actualMatch].filter(Boolean).map(m => m.index));
+        name = base.slice(0, first);
+        sale = saleMatch ? num(saleMatch[1]) : num(actualMatch[1]);
+        actual = actualMatch ? num(actualMatch[1]) : sale;
+        rest = base.slice(first).replace(/(sale|actual)\s*price\s*[\d,]+/gi, " ");
+      } else {
+        // "sun and moon-2599-3000 crowd favorite"  or  "sun and moon - 2599 - 3000 - religious"
+        // A price is a number with 3 or more digits. The name is everything before the first price.
+        const first = base.search(/\d{1,3}(,\d{3})+|\d{3,}/);
+        if (first <= 0) return null;                     // no price: not a painting
+        name = base.slice(0, first);
+        rest = base.slice(first);
+        const prices = (rest.match(/\d{1,3}(,\d{3})+|\d{3,}/g) || []).map(num);
+        sale = Math.min(...prices);
+        actual = Math.max(...prices);
+      }
+
+      name = name.replace(/[\s\-_]*(and)?[\s\-_]*$/i, "").replace(/_/g, " ").trim();
+      if (!name || !sale) return null;
+      const words = rest.toLowerCase().replace(/favourite/g, "favorite").split(/[^a-z]+/);
+      return {
+        file,
+        name: niceName(name),
+        sale,
+        actual: Math.max(actual, sale),
+        type: TYPES.find(t => words.includes(t)) || "",
+        isNew: words.includes("new")
+      };
+    }
+
+    // ---------- Build one painting card ----------
+    function makeCard(p) {
+      const onOffer = p.sale < p.actual;
+      const percent = Math.round((1 - p.sale / p.actual) * 100);
+      const card = document.createElement("div");
+      card.className = "card";
+      card.dataset.file = p.file;
+      card.innerHTML =
+        (onOffer ? '<span class="badge">' + percent + '% off</span>' : "") +
+        '<img loading="lazy" src="' + picturePath(p.file) + '" alt="' + escapeHTML(p.name) + ' Mithila painting">' +
+        '<div class="info">' +
+          (p.type ? '<p class="type">' + niceName(p.type) + "</p>" : "") +
+          '<p class="name">' + escapeHTML(p.name) + "</p>" +
+          '<p class="price">' + rupees(p.sale) +
+            (onOffer ? ' <span class="old-price">' + rupees(p.actual) + "</span>" : "") +
+          "</p>" +
+          '<button class="add-btn" data-file="' + escapeHTML(p.file) + '">Add to cart</button>' +
+        "</div>";
+      return card;
+    }
+
+    // Fill a section; hide it if it has no paintings
+    function fillSection(sectionId, gridId, list) {
+      const grid = document.getElementById(gridId);
+      grid.innerHTML = "";
+      list.forEach(p => grid.appendChild(makeCard(p)));
+      document.getElementById(sectionId).style.display = list.length ? "" : "none";
+    }
+
+    function showPaintings() {
+      paintings.sort((a, b) => a.name.localeCompare(b.name));
+      fillSection("new-arrivals", "new-grid", paintings.filter(p => p.isNew));
+
+      const offers = paintings.filter(p => p.sale < p.actual);
+      const offersGrid = document.getElementById("offers-grid");
+      offersGrid.innerHTML = "";
+      offers.forEach(p => offersGrid.appendChild(makeCard(p)));
+      if (!offers.length) offersGrid.innerHTML = '<p class="message">No offers right now. Check back soon!</p>';
+
+      const allGrid = document.getElementById("all-grid");
+      allGrid.innerHTML = "";
+      paintings.forEach(p => allGrid.appendChild(makeCard(p)));
+
+      // Keep carts up to date: new prices, and remove paintings that are gone (sold)
+      cart = cart.filter(item => paintings.some(p => p.file === item.file))
+                 .map(item => ({ ...item, price: paintings.find(p => p.file === item.file).sale }));
+      saveCart();
+      note.innerHTML = paintings.length ? "" : "No paintings yet. Upload a photo named like: sun and moon - 2599 - 3000.jpg";
+
+      // Coming back from the quiz page: index.html?style=landscape
+      const style = new URLSearchParams(location.search).get("style");
+      if (TYPES.includes(style)) {
+        filterType(style);
+        document.getElementById("paintings").scrollIntoView();
+      }
+    }
+
+    // ---------- Ask GitHub which files are in the folder ----------
+    async function loadFiles() {
+      const url = "https://api.github.com/repos/" + SHOP.githubUser + "/" + SHOP.githubRepo +
+                  "/contents/" + SHOP.folder;
+      try {
+        let list = null;
+        try {   // remember the list for 1 minute so the page loads faster
+          const saved = JSON.parse(sessionStorage.getItem("shopList") || "null");
+          if (saved && Date.now() - saved.time < 60000) list = saved.list;
+        } catch (e) {}
+        if (!list) {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("GitHub said " + res.status);
+          list = (await res.json()).filter(f => f.type === "file").map(f => f.name);
+          try { sessionStorage.setItem("shopList", JSON.stringify({ time: Date.now(), list })); } catch (e) {}
+        }
+        siteFiles = list;
+        showSitePictures();
+        paintings = list.filter(n => PICTURE_TYPES.test(n)).map(readFileName).filter(Boolean);
+        showPaintings();
+      } catch (err) {
+        note.textContent = "Couldn't load paintings (" + err.message +
+          "). Check the GitHub username and repository name in SETTINGS.";
+      }
+    }
+
+    // =====================================================
+    //  FILTERS AND SEARCH (all work on the "Paintings" section)
+    // =====================================================
+    function showOnly(test, text) {
+      document.querySelectorAll("#all-grid .card").forEach(c => {
+        const p = paintings.find(x => x.file === c.dataset.file);
+        c.style.display = p && test(p) ? "" : "none";
+      });
+      const shown = [...document.querySelectorAll("#all-grid .card")].filter(c => c.style.display !== "none").length;
+      note.innerHTML = escapeHTML(text) + " (" + shown + ")" +
+        (shown ? "" : " No paintings match. Try another word or price.") +
+        ' <a href="#paintings" onclick="showAll()">Show all</a>';
+    }
+
+    function filterPrice(max) {
+      showOnly(p => p.sale < max, "Paintings under " + rupees(max));
+    }
+
+    function filterType(type) {
+      showOnly(p => p.type === type, niceName(type) + " paintings");
+    }
+
+    function showAll() {
+      document.querySelectorAll("#all-grid .card").forEach(c => c.style.display = "");
+      note.innerHTML = "";
+      document.getElementById("search").value = "";
+    }
+
+    // Words customers might type for each style
+    const STYLE_WORDS = {
+      religious: ["religious", "god", "gods", "goddess", "spiritual", "devotional", "pooja", "puja", "divine"],
+      landscape: ["landscape", "nature", "scenery", "village", "tree", "trees", "river", "bird", "birds"],
+      contemporary: ["contemporary", "modern", "today", "new style"],
+      abstract: ["abstract", "pattern", "patterns", "shapes", "geometric"]
+    };
+    const FILLER = ["painting", "paintings", "art", "mithila", "madhubani", "rs", "inr", "price",
+                    "priced", "the", "a", "for", "of", "in", "with", "and", "me", "show", "style"];
+
+    // Reads a search like "religious under 3000", "2000 to 4000", "sun", "3k"
+    function searchPaintings(query) {
+      let q = query.toLowerCase().replace(/₹/g, " ").replace(/(\d),(\d)/g, "$1$2")
+                   .replace(/(\d+(?:\.\d+)?)\s*k\b/g, (m, n) => String(Math.round(n * 1000)));
+      let min = 0, max = Infinity, m;
+
+      if ((m = q.match(/(\d+)\s*(?:-|to)\s*(\d+)/))) {
+        min = Number(m[1]); max = Number(m[2]); q = q.replace(m[0], " ");
+      }
+      if ((m = q.match(/(?:under|below|less than|upto|up to|within|<)\s*(\d+)/))) {
+        max = Number(m[1]); q = q.replace(m[0], " ");
+      }
+      if ((m = q.match(/(?:above|over|more than|from|>)\s*(\d+)/))) {
+        min = Number(m[1]); q = q.replace(m[0], " ");
+      }
+      if ((m = q.match(/\b(\d{3,})\b/))) {            // a plain number = budget
+        max = Number(m[1]); q = q.replace(m[0], " ");
+      }
+
+      const words = q.split(/[^a-z]+/).filter(w => w && !FILLER.includes(w));
+
+      showOnly(p => {
+        if (p.sale < min || p.sale > max) return false;
+        const text = [p.name, p.type,
+                      p.sale < p.actual ? "offer sale discount" : "",
+                      p.isNew ? "new arrival latest" : ""].join(" ").toLowerCase();
+        return words.every(w => {
+          if (text.includes(w)) return true;
+          // style words: "god" finds religious paintings, "nature" finds landscapes ...
+          return Object.entries(STYLE_WORDS).some(([style, list]) =>
+            p.type === style && list.some(s => s.startsWith(w) || w.startsWith(s)));
+        });
+      }, 'Results for "' + query.trim() + '"');
+    }
+
+    const searchBox = document.getElementById("search");
+    let searchTimer;
+    searchBox.addEventListener("input", () => {        // results update as you type
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        if (searchBox.value.trim()) searchPaintings(searchBox.value);
+        else showAll();
+      }, 250);
+    });
+    searchBox.addEventListener("keydown", e => {        // Enter jumps to the results
+      if (e.key === "Enter" && searchBox.value.trim()) {
+        searchPaintings(searchBox.value);
+        document.getElementById("paintings").scrollIntoView();
+      }
+    });
+
+    // =====================================================
+    //  CART  (saved in the customer's own browser)
+    // =====================================================
+    let cart = [];
+    try { cart = JSON.parse(localStorage.getItem("mithilaCart") || "[]"); } catch (e) {}
+
+    function saveCart() {
+      try { localStorage.setItem("mithilaCart", JSON.stringify(cart)); } catch (e) {}
+      updateCartLook();
+    }
+
+    function inCart(file) { return cart.some(item => item.file === file); }
+
+    document.addEventListener("click", e => {
+      const del = e.target.closest(".remove");
+      if (del) { removeFromCart(del.dataset.file); return; }
+      const btn = e.target.closest(".add-btn");
+      if (!btn) return;
+      const file = btn.dataset.file;
+      if (inCart(file)) { openCart(); return; }
+      const p = paintings.find(x => x.file === file);
+      if (!p) return;
+      cart.push({ file: p.file, name: p.name, price: p.sale });
+      saveCart();
+    });
+
+    function removeFromCart(file) {
+      cart = cart.filter(item => item.file !== file);
+      saveCart();
+    }
+
+    function updateCartLook() {
+      document.getElementById("cart-count").textContent = cart.length || "";
+      document.querySelectorAll(".add-btn").forEach(b => {
+        const added = inCart(b.dataset.file);
+        b.textContent = added ? "In cart ✓" : "Add to cart";
+        b.classList.toggle("in-cart", added);
+      });
+      const list = document.getElementById("cart-items");
+      list.innerHTML = cart.length === 0 ? '<p class="small">Your cart is empty.</p>' :
+        cart.map(item =>
+          '<div class="cart-item">' +
+            '<img src="' + picturePath(item.file) + '" alt="">' +
+            '<div class="grow">' + escapeHTML(item.name) + "<br><b>" + rupees(item.price) + "</b></div>" +
+            '<button class="remove" title="Remove" data-file="' + escapeHTML(item.file) + '">×</button>' +
+          "</div>").join("");
+      const total = cart.reduce((sum, item) => sum + item.price, 0);
+      document.getElementById("cart-total").textContent = rupees(total);
+      document.getElementById("order-btn").disabled = cart.length === 0;
+    }
+
+    function openCart() {
+      closeAll();
+      document.getElementById("cart-panel").classList.add("open");
+      document.getElementById("shade").classList.add("open");
+    }
+
+    function closeAll() {
+      document.getElementById("cart-panel").classList.remove("open");
+      document.getElementById("account-box").classList.remove("open");
+      document.getElementById("shade").classList.remove("open");
+    }
+
+    function orderOnWhatsApp() {
+      if (cart.length === 0) return;
+      if (accountsOn() && !currentUser) { pendingOrder = true; openAccount(); return; }
+      const total = cart.reduce((sum, item) => sum + item.price, 0);
+      let msg = "Hello! I would like to order:\n\n";
+      cart.forEach((item, i) => { msg += (i + 1) + ". " + item.name + " - " + rupees(item.price) + "\n"; });
+      msg += "\nTotal: " + rupees(total);
+      if (currentUser) {
+        msg += "\n\nMy details:";
+        if (currentUser.displayName) msg += "\nName: " + currentUser.displayName;
+        if (currentUser.email) msg += "\nEmail: " + currentUser.email;
+        if (currentUser.phoneNumber) msg += "\nPhone: " + currentUser.phoneNumber;
+      }
+      window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(msg), "_blank");
+    }
+
+    // =====================================================
+    //  ACCOUNTS  (Firebase: Gmail and mobile OTP sign-in)
+    // =====================================================
+    let currentUser = null;
+    let pendingOrder = false;
+    let fb = null;
+    let otpResult = null;
+
+    function accountsOn() { return !FIREBASE_CONFIG.apiKey.includes("PASTE"); }
+    function showError(text) { document.getElementById("account-error").textContent = text || ""; }
+
+    function openAccount() {
+      closeAll();
+      showError(accountsOn() ? "" : "Sign-in isn't set up yet (shop owner: add FIREBASE_CONFIG in SETTINGS).");
+      document.getElementById("account-box").classList.add("open");
+      document.getElementById("shade").classList.add("open");
+    }
+
+    function setUser(user) {
+      currentUser = user;
+      document.getElementById("signed-out").style.display = user ? "none" : "";
+      document.getElementById("signed-in").style.display = user ? "" : "none";
+      document.getElementById("account-label").textContent =
+        user ? (user.displayName ? user.displayName.split(" ")[0] : "My account") : "Account";
+      if (user) {
+        document.getElementById("user-details").innerHTML =
+          (user.displayName ? "<b>" + escapeHTML(user.displayName) + "</b><br>" : "") +
+          (user.email ? escapeHTML(user.email) + "<br>" : "") +
+          (user.phoneNumber ? escapeHTML(user.phoneNumber) : "");
+        if (pendingOrder) { pendingOrder = false; closeAll(); orderOnWhatsApp(); }
+      }
+    }
+
+    function friendly(err) {
+      const code = (err && err.code) || "";
+      if (code.includes("popup-closed")) return "Sign-in window was closed. Please try again.";
+      if (code.includes("popup-blocked")) return "Your browser blocked the sign-in window. Allow pop-ups and try again.";
+      if (code.includes("unauthorized-domain")) return "This website isn't allowed in Firebase yet (shop owner: add it under Authorized domains).";
+      if (code.includes("invalid-phone")) return "Please check the mobile number.";
+      if (code.includes("invalid-verification-code")) return "That OTP is not correct.";
+      if (code.includes("code-expired")) return "The OTP has expired. Send a new one.";
+      if (code.includes("too-many-requests")) return "Too many tries. Please wait a while and try again.";
+      if (code.includes("billing") || code.includes("operation-not-allowed"))
+        return "Mobile sign-in isn't switched on yet. Please use Gmail.";
+      return "Something went wrong: " + (err.message || err);
+    }
+
+    async function googleSignIn() {
+      if (!fb) return showError("Sign-in isn't set up yet.");
+      showError("");
+      try { await fb.signInWithPopup(fb.auth, new fb.GoogleAuthProvider()); }
+      catch (err) { showError(friendly(err)); }
+    }
+
+    async function sendOtp() {
+      if (!fb) return showError("Sign-in isn't set up yet.");
+      const digits = document.getElementById("phone").value.replace(/\D/g, "");
+      if (digits.length !== 10) return showError("Please enter your 10-digit mobile number.");
+      showError("");
+      const btn = document.getElementById("otp-btn");
+      btn.disabled = true; btn.textContent = "Sending…";
+      try {
+        if (!window.recaptcha)
+          window.recaptcha = new fb.RecaptchaVerifier(fb.auth, "recaptcha-box", { size: "invisible" });
+        otpResult = await fb.signInWithPhoneNumber(fb.auth, "+91" + digits, window.recaptcha);
+        document.getElementById("otp-area").style.display = "";
+        btn.textContent = "Resend OTP";
+      } catch (err) {
+        showError(friendly(err));
+        btn.textContent = "Send OTP";
+      }
+      btn.disabled = false;
+    }
+
+    async function verifyOtp() {
+      if (!otpResult) return;
+      try { await otpResult.confirm(document.getElementById("otp").value.trim()); }
+      catch (err) { showError(friendly(err)); }
+    }
+
+    async function signOutUser() {
+      if (fb) await fb.signOut(fb.auth);
+      closeAll();
+    }
+
+    async function startAccounts() {
+      if (!PHONE_LOGIN) document.getElementById("phone-area").style.display = "none";
+      if (!accountsOn()) return;
+      try {
+        const base = "https://www.gstatic.com/firebasejs/12.10.0/";
+        const app = await import(base + "firebase-app.js");
+        const authLib = await import(base + "firebase-auth.js");
+        const auth = authLib.getAuth(app.initializeApp(FIREBASE_CONFIG));
+        fb = { auth, ...authLib };
+        authLib.onAuthStateChanged(auth, setUser);
+      } catch (err) {
+        console.log("Firebase could not load", err);
+      }
+    }
+
+    updateCartLook();
+    startAccounts();
+    loadFiles();
+  </script>
+
+</body>
+</html>
