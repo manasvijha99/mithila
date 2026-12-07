@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Find your style – MithilaMade</title>
+  <!-- Traditional Indian-style font for the shop name -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Yatra+One&display=swap" rel="stylesheet">
+
+  <!-- =========================================================
+       ✏️  QUESTIONS: change the words, or add/remove questions.
+       Each answer gives one point to a style:
+         abstract / contemporary / religious / landscape
+       The style with the most points is the result.
+       ========================================================= -->
+  <script>
+    const QUESTIONS = [
+      { q: "Where will the painting go?", a: [
+        ["Pooja room", "religious"],
+        ["Modern living room", "contemporary"],
+        ["Bedroom or a calm corner", "landscape"],
+        ["Office or study", "abstract"] ] },
+
+      { q: "Which colours do you love?", a: [
+        ["Red, yellow and gold", "religious"],
+        ["Bold mixed colours and unusual shapes", "abstract"],
+        ["Greens and blues of nature", "landscape"],
+        ["Black and white with a pop of colour", "contemporary"] ] },
+
+      { q: "What should the painting show?", a: [
+        ["Gods, goddesses and stories", "religious"],
+        ["Trees, birds, rivers and village life", "landscape"],
+        ["Patterns and shapes", "abstract"],
+        ["Today's life, in Mithila style", "contemporary"] ] },
+
+      { q: "How would friends describe your home?", a: [
+        ["Traditional and festive", "religious"],
+        ["Calm, with lots of plants", "landscape"],
+        ["Simple and modern", "contemporary"],
+        ["Creative and a little quirky", "abstract"] ] },
+
+      { q: "Pick a perfect weekend:", a: [
+        ["A temple visit or a family puja", "religious"],
+        ["A walk in a park or a trip to a village", "landscape"],
+        ["A café or an art gallery in the city", "contemporary"],
+        ["Painting, music or trying something new", "abstract"] ] },
+
+      { q: "Which word do you like most?", a: [
+        ["Faith", "religious"],
+        ["Peace", "landscape"],
+        ["Fresh", "contemporary"],
+        ["Imagination", "abstract"] ] },
+
+      { q: "What should people feel when they see it?", a: [
+        ["Blessed", "religious"],
+        ["Relaxed", "landscape"],
+        ["Curious", "abstract"],
+        ["Talking about it", "contemporary"] ] },
+
+      { q: "Who is the painting for?", a: [
+        ["A gift for parents or grandparents", "religious"],
+        ["A gift for a friend's new home", "contemporary"],
+        ["Myself, for a peaceful space", "landscape"],
+        ["Myself, something different", "abstract"] ] },
+    ];
+
+    const RESULTS = {
+      religious:    "You love colour and stories with meaning, like gods, goddesses and festivals.",
+      landscape:    "You love calm and nature: trees, birds, rivers and village life.",
+      contemporary: "You like fresh ideas: traditional Mithila art with a modern twist.",
+      abstract:     "You enjoy bold patterns and shapes that make people stop and look."
+    };
+  </script>
+
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; color: #222; background: #fff; }
+    .top { background: #c8102e; color: white; padding: 10px 16px; font-weight: bold; font-size: 20px; }
+    .top a { color: white; text-decoration: none; }
+    .header { display: flex; justify-content: space-between; align-items: center; padding: 16px 50px; }
+    .shop-name { font-size: 44px; margin: 0; }
+    /* Shop name: traditional font in deep sindoor red, with a soft gold shadow */
+    .shop-name { font-family: "Yatra One", Georgia, serif; font-weight: normal;
+                 color: #8b0a1a; letter-spacing: 1px;
+                 text-shadow: 1px 1px 0 #f2c14e; }
+
+    .header a { color: #9b0f1f; font-size: 18px; }
+    .header .shop-name a { font-size: inherit; color: inherit; text-decoration: none; }
+
+    .quiz { max-width: 640px; margin: 20px auto 60px; padding: 0 16px; }
+    .quiz h1 { font-style: italic; text-decoration: underline; }
+    .progress { height: 8px; background: #fdecea; border-radius: 4px; overflow: hidden; margin: 10px 0 24px; }
+    .progress div { height: 100%; background: #c8102e; width: 0; transition: width 0.3s; }
+    .step { color: #888; font-size: 14px; }
+    .question { font-size: 24px; margin: 6px 0 18px; }
+    .answer { display: block; width: 100%; text-align: left; font-size: 17px; padding: 14px 16px;
+              margin-bottom: 10px; border: 2px solid #f2a5a5; border-radius: 8px;
+              background: white; cursor: pointer; }
+    .answer:hover { background: #fdecea; }
+    .answer.picked { background: #c8102e; color: white; border-color: #c8102e; }
+    .back { background: none; border: none; color: #9b0f1f; font-size: 16px; cursor: pointer;
+            padding: 0; margin-top: 10px; text-decoration: underline; }
+    .result { background: #fdecea; border-radius: 8px; padding: 28px; text-align: center; }
+    .result h2 { font-size: 30px; margin-top: 0; }
+    .btn { display: inline-block; background: #c8102e; color: white; text-decoration: none;
+           padding: 12px 22px; border-radius: 6px; font-size: 17px; margin: 8px; border: none; cursor: pointer; }
+    .btn.light { background: white; color: #9b0f1f; border: 1px solid #c8102e; }
+    footer { background: #c8102e; color: white; text-align: center; padding: 16px; }
+    @media (max-width: 700px) { .header { padding: 16px; } .shop-name { font-size: 32px; } }
+  </style>
+</head>
+<body>
+
+  <div class="top"><a href="index.html">All offers</a></div>
+
+  <div class="header">
+    <h1 class="shop-name"><a href="index.html" style="color:inherit;text-decoration:none">MithilaMade</a></h1>
+    <!-- ✏️ put the same shop name as on index.html -->
+    <a href="index.html">← Back to shop</a>
+  </div>
+
+  <div class="quiz">
+    <h1>Find your style</h1>
+    <div id="quiz-box"></div>
+  </div>
+
+  <footer>© 2026 MithilaMade</footer>   <!-- ✏️ your shop name -->
+
+  <script>
+    let current = 0;
+    const answers = [];
+    const box = document.getElementById("quiz-box");
+    const nice = t => t.charAt(0).toUpperCase() + t.slice(1);
+
+    function showQuestion() {
+      const item = QUESTIONS[current];
+      const percent = Math.round(current / QUESTIONS.length * 100);
+      box.innerHTML =
+        '<div class="progress"><div style="width:' + percent + '%"></div></div>' +
+        '<p class="step">Question ' + (current + 1) + " of " + QUESTIONS.length + "</p>" +
+        '<p class="question">' + item.q + "</p>" +
+        item.a.map((ans, i) =>
+          '<button class="answer' + (answers[current] === i ? " picked" : "") +
+          '" onclick="pick(' + i + ')">' + ans[0] + "</button>").join("") +
+        (current > 0 ? '<button class="back" onclick="goBack()">← Previous question</button>' : "");
+    }
+
+    function pick(i) {
+      answers[current] = i;
+      current++;
+      if (current < QUESTIONS.length) showQuestion();
+      else showResult();
+    }
+
+    function goBack() { current--; showQuestion(); }
+
+    function showResult() {
+      const score = { abstract: 0, contemporary: 0, religious: 0, landscape: 0 };
+      answers.forEach((a, i) => score[QUESTIONS[i].a[a][1]]++);
+      // Highest score wins; if tied, the style picked first wins
+      let best = QUESTIONS[0].a[answers[0]][1];
+      Object.keys(score).forEach(s => { if (score[s] > score[best]) best = s; });
+
+      box.innerHTML =
+        '<div class="progress"><div style="width:100%"></div></div>' +
+        '<div class="result">' +
+          "<p>Your style is</p><h2>" + nice(best) + "</h2>" +
+          "<p>" + RESULTS[best] + "</p>" +
+          '<a class="btn" href="index.html?style=' + best + '#paintings">See ' + nice(best) + " paintings</a>" +
+          '<button class="btn light" onclick="restart()">Take the quiz again</button>' +
+        "</div>";
+    }
+
+    function restart() { current = 0; answers.length = 0; showQuestion(); }
+
+    showQuestion();
+  </script>
+
+</body>
+</html>
