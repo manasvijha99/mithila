@@ -256,6 +256,10 @@
     .or { text-align: center; color: #999; margin: 16px 0 4px; }
     .small { font-size: 13px; color: #888; }
     .error { color: #c62828; font-size: 14px; }
+    .account-box h2 { font-style: normal; text-decoration: none; margin: 4px 0 8px; }
+    .acc-name { font-size: 20px; margin-bottom: 4px; }
+    .link-small { background: none; border: none; color: #9b0f1f; text-decoration: underline;
+                  cursor: pointer; font-size: 14px; margin-left: 6px; }
 
     footer { background: #c8102e; color: white; text-align: center; padding: 16px; }
 
@@ -582,8 +586,8 @@
   <div class="account-box" id="account-box">
     <button class="close" onclick="closeAll()">×</button>
     <div id="signed-out">
-      <h2>Sign in</h2>
-      <p class="small">Sign in to place orders and see your details.</p>
+      <h2>Sign in or create an account</h2>
+      <p class="small">New here? Signing in for the first time creates your account.</p>
       <button class="big-btn light" onclick="googleSignIn()">Continue with Gmail (Google)</button>
       <div id="phone-area">
         <p class="or">or</p>
@@ -598,10 +602,22 @@
       <p class="error" id="account-error"></p>
       <div id="recaptcha-box"></div>
     </div>
+    <!-- Every account needs a name: asked once, after the first sign-in -->
+    <div id="name-step" style="display:none">
+      <h2 id="name-title">Create your account</h2>
+      <p class="small" id="name-for"></p>
+      <label for="acc-name">Your name</label>
+      <input type="text" id="acc-name" placeholder="Full name" maxlength="60" autocomplete="name">
+      <button class="big-btn" id="name-btn" onclick="saveName()">Create account</button>
+      <p class="error" id="name-error"></p>
+    </div>
+
     <div id="signed-in" style="display:none">
       <h2>My account</h2>
+      <p class="acc-name"><b id="acc-show-name"></b>
+        <button class="link-small" onclick="editName()">Edit name</button></p>
       <p id="user-details"></p>
-      <button class="big-btn light" onclick="signOutUser()">Sign out</button>
+      <button class="big-btn light" onclick="signOutUser()">Log out</button>
     </div>
   </div>
 
@@ -1975,6 +1991,7 @@
     function orderOnWhatsApp() {
       if (cart.length === 0) return;
       if (accountsOn() && !currentUser) { pendingOrder = true; openAccount(); return; }
+      if (accountsOn() && !currentUser.displayName) { pendingOrder = true; askName(false); return; }
       const total = cart.reduce((sum, item) => sum + item.price, 0);
       let msg = "Hello! I would like to order:\n\n";
       cart.forEach((item, i) => { msg += (i + 1) + ". " + item.name + " - " + rupees(item.price) + "\n"; });
@@ -2001,24 +2018,69 @@
 
     function openAccount() {
       closeAll();
+      if (!currentUser) showAccountPart("out");
       showError(accountsOn() ? "" : "Sign-in isn't set up yet (shop owner: add FIREBASE_CONFIG in SETTINGS).");
       document.getElementById("account-box").classList.add("open");
       document.getElementById("shade").classList.add("open");
     }
 
+    // Which part of the account box to show
+    function showAccountPart(part) {   // "out", "name" or "in"
+      document.getElementById("signed-out").style.display = part === "out" ? "" : "none";
+      document.getElementById("name-step").style.display = part === "name" ? "" : "none";
+      document.getElementById("signed-in").style.display = part === "in" ? "" : "none";
+    }
+
     function setUser(user) {
       currentUser = user;
-      document.getElementById("signed-out").style.display = user ? "none" : "";
-      document.getElementById("signed-in").style.display = user ? "" : "none";
-      document.getElementById("account-label").textContent =
-        user ? (user.displayName ? user.displayName.split(" ")[0] : "My account") : "Account";
-      if (user) {
-        document.getElementById("user-details").innerHTML =
-          (user.displayName ? "<b>" + escapeHTML(user.displayName) + "</b><br>" : "") +
-          (user.email ? escapeHTML(user.email) + "<br>" : "") +
-          (user.phoneNumber ? escapeHTML(user.phoneNumber) : "");
-        if (pendingOrder) { pendingOrder = false; closeAll(); orderOnWhatsApp(); }
+      if (!user) {
+        showAccountPart("out");
+        document.getElementById("account-label").textContent = "Account";
+        return;
       }
+      // First sign-in (or no name yet): ask for their name before anything else
+      if (!user.displayName || !user.displayName.trim()) {
+        askName(false);
+        return;
+      }
+      showAccountPart("in");
+      document.getElementById("account-label").textContent = user.displayName.split(" ")[0];
+      document.getElementById("acc-show-name").textContent = user.displayName;
+      document.getElementById("user-details").innerHTML =
+        (user.email ? "📧 " + escapeHTML(user.email) + "<br>" : "") +
+        (user.phoneNumber ? "📱 " + escapeHTML(user.phoneNumber) : "");
+      if (pendingOrder) { pendingOrder = false; closeAll(); orderOnWhatsApp(); }
+    }
+
+    function askName(editing) {
+      const u = currentUser;
+      document.getElementById("name-title").textContent = editing ? "Change your name" : "Create your account";
+      document.getElementById("name-btn").textContent = editing ? "Save name" : "Create account";
+      document.getElementById("name-for").textContent = editing ? "" :
+        "Signed in as " + (u.email || u.phoneNumber || "") + ". Just tell us your name to finish.";
+      document.getElementById("acc-name").value = u.displayName || "";
+      document.getElementById("name-error").textContent = "";
+      showAccountPart("name");
+      openAccount();
+      setTimeout(() => document.getElementById("acc-name").focus(), 50);
+    }
+    function editName() { askName(true); }
+
+    async function saveName() {
+      const name = document.getElementById("acc-name").value.trim().replace(/\s+/g, " ");
+      if (name.length < 2) {
+        document.getElementById("name-error").textContent = "Please enter your name.";
+        return;
+      }
+      const btn = document.getElementById("name-btn");
+      btn.disabled = true;
+      try {
+        await fb.updateProfile(currentUser, { displayName: name });   // saved in the customer's account
+        setUser(fb.auth.currentUser || currentUser);
+      } catch (err) {
+        document.getElementById("name-error").textContent = friendly(err);
+      }
+      btn.disabled = false;
     }
 
     function friendly(err) {
@@ -2070,8 +2132,11 @@
 
     async function signOutUser() {
       if (fb) await fb.signOut(fb.auth);
+      setUser(null);
       closeAll();
     }
+
+    document.getElementById("acc-name").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
 
     async function startAccounts() {
       if (!PHONE_LOGIN) document.getElementById("phone-area").style.display = "none";
